@@ -1,0 +1,267 @@
+version: "3.8"
+
+networks:
+  ghl-railway:
+    driver: bridge
+
+services:
+  # ── Optional: Redis for services that need dedup / shared state ──
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - ghl-railway
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # ── 1. message-gate (port 3001) — starts first, others depend on it ──
+  message-gate:
+    build:
+      context: ./services/message-gate
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    env_file:
+      - ./services/message-gate/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+    networks:
+      - ghl-railway
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>{if(!r.ok)throw 1})"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── 2. lead-engager (port 3002) ──
+  lead-engager:
+    build:
+      context: ./services/lead-engager
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3000"
+    env_file:
+      - ./services/lead-engager/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 3. lead-call-qualifier (port 3003) ──
+  lead-call-qualifier:
+    build:
+      context: ./services/lead-call-qualifier
+      dockerfile: Dockerfile
+    ports:
+      - "3003:3000"
+    env_file:
+      - ./services/lead-call-qualifier/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 4. estimate-agent (port 3004) ──
+  estimate-agent:
+    build:
+      context: ./services/estimate-agent
+      dockerfile: Dockerfile
+    ports:
+      - "3004:3000"
+    env_file:
+      - ./services/estimate-agent/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 5. appointment-tracker (port 3005) ──
+  appointment-tracker:
+    build:
+      context: ./services/appointment-tracker
+      dockerfile: Dockerfile
+    ports:
+      - "3005:3000"
+    env_file:
+      - ./services/appointment-tracker/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 6. response-tracker (port 3006) ──
+  response-tracker:
+    build:
+      context: ./services/response-tracker
+      dockerfile: Dockerfile
+    ports:
+      - "3006:3000"
+    env_file:
+      - ./services/response-tracker/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 7. monday-sync (port 3007) ──
+  monday-sync:
+    build:
+      context: ./services/monday-sync
+      dockerfile: Dockerfile
+    ports:
+      - "3007:3000"
+    env_file:
+      - ./services/monday-sync/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 8. closeout-agent (port 3008) ──
+  closeout-agent:
+    build:
+      context: ./services/closeout-agent
+      dockerfile: Dockerfile
+    ports:
+      - "3008:3000"
+    env_file:
+      - ./services/closeout-agent/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 9. qb-reconciler (port 3009) ──
+  qb-reconciler:
+    build:
+      context: ./services/qb-reconciler
+      dockerfile: Dockerfile
+    ports:
+      - "3009:3000"
+    env_file:
+      - ./services/qb-reconciler/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 10. call-intel (port 3010) ──
+  call-intel:
+    build:
+      context: ./services/call-intel
+      dockerfile: Dockerfile
+    ports:
+      - "3010:3000"
+    env_file:
+      - ./services/call-intel/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 11. voice-bridge (port 3011) ──
+  voice-bridge:
+    build:
+      context: ./services/voice-bridge
+      dockerfile: Dockerfile
+    ports:
+      - "3011:3000"
+    env_file:
+      - ./services/voice-bridge/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 12. monitoring (port 3012) ──
+  monitoring:
+    build:
+      context: ./services/monitoring
+      dockerfile: Dockerfile
+    ports:
+      - "3012:3000"
+    env_file:
+      - ./services/monitoring/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 13. new-client-automation (port 3013) ──
+  new-client-automation:
+    build:
+      context: ./services/new-client-automation
+      dockerfile: Dockerfile
+    ports:
+      - "3013:3000"
+    env_file:
+      - ./services/new-client-automation/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 14. board-sla-tagger (port 3014) ──
+  board-sla-tagger:
+    build:
+      context: ./services/board-sla-tagger
+      dockerfile: Dockerfile
+    ports:
+      - "3014:3000"
+    env_file:
+      - ./services/board-sla-tagger/.env
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy
+
+  # ── 15. customer-sms-updater (port 3015) ──
+  customer-sms-updater:
+    build:
+      context: ./services/customer-sms-updater
+      dockerfile: Dockerfile
+    ports:
+      - "3015:3000"
+    env_file:
+      - ./services/customer-sms-updater/.env
+    environment:
+      - MESSAGE_GATE_URL=http://message-gate:3000
+    networks:
+      - ghl-railway
+    depends_on:
+      message-gate:
+        condition: service_healthy

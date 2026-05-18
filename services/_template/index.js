@@ -1,4 +1,7 @@
 const express = require('express');
+const { requireEnv } = require('../_shared/lib/env');
+requireEnv('GHL_API_KEY', 'GHL_LOCATION_ID');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -22,6 +25,10 @@ app.all('/webhook/heartbeat', (req, res) => {
 
 app.post('/webhook/example', async (req, res) => {
   try {
+    if (req.body._smokeTest || req.headers['x-smoke-test'] === 'true') {
+      return res.json({ ok: true, smokeTest: true });
+    }
+
     const { contactId, type } = req.body;
     console.log(`[webhook/example] contactId=${contactId} type=${type}`);
 
