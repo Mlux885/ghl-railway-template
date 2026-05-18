@@ -35,6 +35,7 @@ services/
 ├── qb-reconciler/         # QuickBooks ↔ Monday Finance reconciliation
 ├── call-intel/            # Twilio call transcripts + GHL updates
 ├── voice-bridge/          # WebSocket: Twilio → AI voice (Claude/GPT)
+├── monitoring/            # Healthchecks.io integration (6 checks)
 └── _template/             # Blank starter for new services
 
 docs/
@@ -63,6 +64,7 @@ docs/
 | Operations | monday-sync, closeout-agent | Webhook |
 | Finance | qb-reconciler | Webhook + Cron |
 | Voice | call-intel, voice-bridge | Webhook + WebSocket |
+| Monitoring | monitoring | Healthchecks.io + Cron |
 
 ## Key Design Decisions
 

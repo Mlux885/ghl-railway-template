@@ -118,6 +118,12 @@
 |---------|-------------|-----------|
 | **agent-bridge** | MCP bridge for Claude Code ↔ Railway agents. Auth middleware, SSE, persistent volume. | `/mcp`, `/mcp/sse`, `/mcp/messages`, `/api/status` |
 
+### J. Monitoring (Healthchecks.io)
+
+| Service | What It Does | Endpoints |
+|---------|-------------|-----------|
+| **monitoring** | 6 Healthchecks.io checks — message-gate capacity, webhook delivery, pipeline heartbeat, cross-service correlation, GHL workflow errors, Monday write conflicts. | `/check/*`, `/run-all` |
+
 ---
 
 ## 3. Webhook Registry (All Endpoints)
@@ -554,4 +560,5 @@ REDIS_URL=                # (if service needs caching/dedup)
 | Finance | 2 | 1 | 1 |
 | Marketing & SEO | 4 | 0 | 4 |
 | Infrastructure | 1 | 1 | 0 |
-| **Total** | **29** | **14** | **15** |
+| Monitoring | 1 | 0 | 1 |
+| **Total** | **30** | **14** | **16** |

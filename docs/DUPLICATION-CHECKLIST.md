@@ -98,15 +98,35 @@ Step-by-step guide to stand up this architecture for a new business.
 - [ ] Deploy backlink-blog-writer, seo-scout, lsa-tracker as needed
 - [ ] These are cron-based, no GHL wiring needed
 
+## Phase 8: Monitoring (Day 11)
+
+- [ ] Create Healthchecks.io account + project
+- [ ] Create 6 checks (see `docs/MONITORING.md` for details):
+  - [ ] Message Gate Capacity
+  - [ ] Webhook Delivery Success Rate
+  - [ ] End-to-End Pipeline Heartbeat
+  - [ ] Cross-Service Correlation
+  - [ ] GHL Workflow Errors
+  - [ ] Monday.com Write Conflicts
+- [ ] Deploy **monitoring** service
+  - Set `HC_*_PING` env vars with ping slugs from Healthchecks.io
+  - Set `WEBHOOK_SMOKE_ENDPOINTS` with all Railway webhook URLs
+  - Set `CORRELATION_SERVICES` with all call-event downstream services
+  - Set `GATE_MONITOR_CONTACTS` with 3-5 recent contact IDs
+- [ ] Run `curl https://your-monitoring.up.railway.app/run-all` and verify all checks pass
+- [ ] Configure Healthchecks.io notification channels (Slack, email, Telegram)
+- [ ] Add smoke-test guard to all webhook handlers (see `docs/MONITORING.md`)
+- [ ] Set up Railway cron or external trigger to run `/run-all` every 15 minutes
+
 ## Post-Deploy Verification
 
 - [ ] All services show green health checks in Railway dashboard
+- [ ] All 6 Healthchecks.io checks show green
 - [ ] Create a test lead end-to-end: new contact → SMS → call → estimate → appointment → in-shop → payment → close-out
 - [ ] Verify Slack notifications fire at each stage
 - [ ] Verify Monday board updates at each stage
 - [ ] Verify message-gate rate limits work (send 6+ automated SMS to same contact)
 - [ ] Check Railway logs for any errors
-- [ ] Set up monitoring (Uptime Kuma, Railway alerts, or similar)
 
 ## Customization Points
 
